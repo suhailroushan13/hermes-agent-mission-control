@@ -16,7 +16,7 @@ If the user hasn't already given enough context to start, you can ask 1 or 2 fol
 - **Who** — ideal customer profile (industry, company size, role/title, geography)
 - **Why** — what the leads are for (outbound sales, partnerships, recruiting, research)
 
-You can folow up later if needed, after you do a sample run.
+You can follow up later if needed, after you do a sample run.
 
 ### Phase 2: Test Leads
 

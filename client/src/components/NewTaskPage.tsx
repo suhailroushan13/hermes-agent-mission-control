@@ -4,11 +4,13 @@ import { ArrowUp, Loader2 } from 'lucide-react';
 import { InputToolbar } from './InputToolbar';
 import { createTask } from '../lib/api';
 import { useAgentConfig } from '../hooks/useAgentConfig';
+import { toErrorMessage } from '../lib/format';
 
 export function NewTaskPage() {
   const navigate = useNavigate();
   const [input, setInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const { defaults, modelGroups, model, setModel, reasoningEffort, setReasoningEffort } = useAgentConfig();
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -36,8 +38,9 @@ export function NewTaskPage() {
           initialSettings: { model, reasoningEffort },
         },
       });
-    } catch {
+    } catch (err) {
       setIsCreating(false);
+      setCreateError(toErrorMessage(err, 'Failed to create task. Please try again.'));
     }
   }, [input, isCreating, model, navigate, reasoningEffort]);
 
@@ -62,7 +65,7 @@ export function NewTaskPage() {
           <textarea
             ref={inputRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => { setInput(e.target.value); setCreateError(null); }}
             onKeyDown={handleKeyDown}
             placeholder="Describe your task in detail..."
             rows={4}
@@ -91,6 +94,11 @@ export function NewTaskPage() {
             </button>
           </div>
         </div>
+        {createError && (
+          <p className="text-sm text-red-600 dark:text-red-400 text-center mt-3">
+            {createError}
+          </p>
+        )}
         <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center mt-3">
           The more context you give, the better your assistant will do.
         </p>

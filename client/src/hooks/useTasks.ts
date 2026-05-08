@@ -4,13 +4,22 @@ import { fetchTasks } from '../lib/api';
 
 export function useTasks() {
   const setTasks = useStore((s) => s.setTasks);
+  const setFetchError = useStore((s) => s.setFetchError);
   const upsertTask = useStore((s) => s.upsertTask);
   const removeTask = useStore((s) => s.removeTask);
   const retryRef = useRef(0);
 
   useEffect(() => {
-    fetchTasks().then((res) => setTasks(res.tasks)).catch(console.error);
-  }, [setTasks]);
+    fetchTasks()
+      .then((res) => {
+        setFetchError(null);
+        setTasks(res.tasks);
+      })
+      .catch((err) => {
+        console.error(err);
+        setFetchError('Failed to load tasks. Is the server running?');
+      });
+  }, [setTasks, setFetchError]);
 
   useEffect(() => {
     let es: EventSource | null = null;
@@ -23,7 +32,12 @@ export function useTasks() {
 
       es.onopen = () => {
         if (retryRef.current > 0) {
-          fetchTasks().then((res) => setTasks(res.tasks)).catch(console.error);
+          fetchTasks()
+            .then((res) => {
+              setFetchError(null);
+              setTasks(res.tasks);
+            })
+            .catch(console.error);
         }
         retryRef.current = 0;
       };
@@ -54,5 +68,5 @@ export function useTasks() {
       clearTimeout(retryTimeout);
       es?.close();
     };
-  }, [setTasks, upsertTask, removeTask]);
+  }, [setTasks, setFetchError, upsertTask, removeTask]);
 }

@@ -125,6 +125,8 @@ export function useChat() {
 
   const postAbortRef = useRef<AbortController | null>(null);
   const sourceRef = useRef<EventSource | null>(null);
+  const liveRetryCountRef = useRef(0);
+  const liveRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const taskIdRef = useRef<string | null>(null);
   const committedMessagesRef = useRef<ChatMessage[]>([]);
   const liveRunRef = useRef<LiveChatRun | null>(null);
@@ -141,6 +143,11 @@ export function useChat() {
   }, []);
 
   const closeLiveSource = useCallback(() => {
+    if (liveRetryTimerRef.current !== null) {
+      clearTimeout(liveRetryTimerRef.current);
+      liveRetryTimerRef.current = null;
+    }
+    liveRetryCountRef.current = 0;
     sourceRef.current?.close();
     sourceRef.current = null;
   }, []);
@@ -311,17 +318,34 @@ export function useChat() {
     closeLiveSource();
     taskIdRef.current = taskId;
 
-    const source = new EventSource(`${BASE}/tasks/${encodeURIComponent(taskId)}/live`);
-    source.onmessage = (message) => {
+    function connect() {
       if (taskIdRef.current !== taskId) return;
-      try {
-        applyLiveEvent(JSON.parse(message.data) as LiveEvent);
-      } catch (err) {
-        console.warn('Failed to parse live chat event:', message.data, err);
-      }
-    };
-    source.onerror = () => {};
-    sourceRef.current = source;
+      const source = new EventSource(`${BASE}/tasks/${encodeURIComponent(taskId)}/live`);
+      sourceRef.current = source;
+
+      source.onopen = () => {
+        liveRetryCountRef.current = 0;
+      };
+
+      source.onmessage = (message) => {
+        if (taskIdRef.current !== taskId) return;
+        try {
+          applyLiveEvent(JSON.parse(message.data) as LiveEvent);
+        } catch (err) {
+          console.warn('Failed to parse live chat event:', message.data, err);
+        }
+      };
+
+      source.onerror = () => {
+        source.close();
+        if (taskIdRef.current !== taskId) return;
+        const delay = Math.min(1000 * 2 ** liveRetryCountRef.current, 30_000);
+        liveRetryCountRef.current++;
+        liveRetryTimerRef.current = setTimeout(connect, delay);
+      };
+    }
+
+    connect();
   }, [applyLiveEvent, closeLiveSource]);
 
   const clearAllState = useCallback(() => {

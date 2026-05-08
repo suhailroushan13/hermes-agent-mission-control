@@ -4,9 +4,11 @@ import type { Task, TaskStatus } from '@shared/types';
 interface AppState {
   tasks: Task[];
   tasksLoaded: boolean;
+  fetchError: string | null;
   sidebarCollapsed: boolean;
 
   setTasks: (tasks: Task[]) => void;
+  setFetchError: (error: string | null) => void;
   upsertTask: (task: Task) => void;
   removeTask: (taskId: string) => void;
   toggleSidebar: () => void;
@@ -15,9 +17,11 @@ interface AppState {
 export const useStore = create<AppState>((set) => ({
   tasks: [],
   tasksLoaded: false,
+  fetchError: null,
   sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === 'true',
 
   setTasks: (tasks) => set({ tasks, tasksLoaded: true }),
+  setFetchError: (error) => set({ fetchError: error }),
 
   upsertTask: (task) =>
     set((state) => {

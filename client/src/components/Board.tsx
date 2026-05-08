@@ -25,6 +25,7 @@ const dropAnimation = {
 
 export function Board() {
   const tasks = useStore((s) => s.tasks);
+  const fetchError = useStore((s) => s.fetchError);
   const upsertTask = useStore((s) => s.upsertTask);
   const removeTask = useStore((s) => s.removeTask);
   const grouped = useMemo(() => {
@@ -109,12 +110,18 @@ export function Board() {
   const deleteAllTaskWord = deleteAllCount === 1 ? 'task' : 'tasks';
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCorners}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
+    <>
+      {fetchError && (
+        <div className="mx-6 mt-4 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
+          {fetchError}
+        </div>
+      )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+      >
       <div className="flex gap-6 p-6 overflow-x-auto flex-1 min-h-0">
         {TASK_STATUSES.map((status, index) => (
           <Column
@@ -145,5 +152,6 @@ export function Board() {
         />
       )}
     </DndContext>
+    </>
   );
 }
